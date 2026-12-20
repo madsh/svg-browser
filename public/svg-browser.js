@@ -47,12 +47,12 @@ h1{font-size:20px;font-weight:600;margin:0}\
 @media (prefers-color-scheme:dark){#fig.paper>svg{background:#fff}}\
 #fig svg .light{animation:light .25s}@keyframes light{from{opacity:0}}\
 #desc{flex:1;min-height:0;overflow:auto;overflow-wrap:anywhere;padding:0 16px 12px 0}#desc[hidden]{display:none}\
-#desc h2{font-size:16px;margin:0 0 2px}#desc p{margin:6px 0}.ends{font-size:12px;color:var(--muted)}#desc ul{margin:6px 0;padding-left:22px}#desc a{color:var(--accent)}\
+#desc h2{font-size:16px;margin:0 0 2px}#desc p{margin:6px 0}.ends{font-size:12px;color:var(--muted)}#desc ul,#desc ol{margin:6px 0;padding-left:22px}code{font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}#desc a{color:var(--accent)}\
 #desc .cite{font-size:12px;font-weight:400;color:var(--muted)}#desc .cite.named{font:inherit;color:inherit}#desc .cite a{color:inherit;text-decoration:none}#desc .cite a:hover,#desc .cite a:focus-visible{color:var(--accent);text-decoration:underline}\
 #desc .sources{margin:12px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}#desc .sources div{margin:0 0 4px}#desc dt,#desc dd{display:inline;margin:0}\
 #desc.steps p,#desc.steps li{cursor:pointer}#desc.steps.on p,#desc.steps.on li{color:var(--muted)}#desc.steps.on [aria-current]{color:var(--ink);font-weight:600}\
 #tip{position:fixed;z-index:6;max-width:min(320px,calc(100vw - 16px));padding:8px 12px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:14px;overflow-wrap:anywhere;pointer-events:none}#tip[hidden]{display:none}\
-#tip h2{font-size:14px;margin:0}#tip p,#tip ul{margin:4px 0 0}#tip ul{padding-left:20px}#tip a{color:inherit}\
+#tip h2{font-size:14px;margin:0}#tip p,#tip ul,#tip ol{margin:4px 0 0}#tip ul,#tip ol{padding-left:20px}#tip a{color:inherit}\
 @media (max-width:800px){#text:not(.closed){position:fixed;left:0;right:0;bottom:0;top:auto;height:45vh;background:var(--bg);border-left:0;border-top:1px solid var(--line)}#aside:not(.closed)~#text{left:var(--menu)}#text .grip{display:none}main{padding-bottom:45vh}}';
 var HTML='<style>'+CSS+'</style>\
 <div class="app" id="app">\
@@ -98,7 +98,7 @@ var URL_START=/^(https?:\/\/|\/|\.|#)/;
 var KEY='[\\p{L}\\p{N}_]+(?:[:.#$%+?~/-][\\p{L}\\p{N}_]+)*';
 var CITED=new RegExp('^(|.*?[^\\p{L}\\p{N}\\\\])(-?)@('+KEY+')(.*)$','u');
 var SOURCE=new RegExp('^\\s*(?:[-*]\\s+)?\\[@('+KEY+')\\]:\\s*(.+)$','u');
-var INLINE=new RegExp('\\\\@|(\\s*)\\[([^\\[\\]]*@[^\\[\\]]*)\\](?:\\(([^)\\s]+)\\))?|(^|[^\\p{L}\\p{N}\\\\@/.])(-?)@('+KEY+')(?:\\s+\\[([^\\[\\]@]*)\\](?!\\())?|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)','gu');
+var INLINE=new RegExp('<code>.*?</code>|\\\\@|(\\s*)\\[([^\\[\\]]*@[^\\[\\]]*)\\](?:\\(([^)\\s]+)\\))?|(^|[^\\p{L}\\p{N}\\\\@/.])(-?)@('+KEY+')(?:\\s+\\[([^\\[\\]@]*)\\](?!\\())?|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)','gu');
 // "see @a, page 3; -@b" as [{before, bare, key, after}], or null if it is not a citation.
 function citedIn(s){
   var parts=[];
@@ -109,13 +109,26 @@ function citedIn(s){
   var items=parts.map(function(t){var m=t.match(CITED);return m&&{before:m[1].replace(/^\s+/,''),bare:!!m[2],key:m[3],after:m[4].replace(/\s+$/,'')}});
   return items.every(Boolean)?items:null;
 }
+// Bold, italic, `code`, and \* for an ordinary *. Addresses are left as they are. With plain, only the text.
+var STYLE=/`([^`]+)`|\\([*_`.)])|\]\([^)\s]*\)|https?:\/\/[^\s)]+|\*\*((?:[^*]|\*(?!\*))+)\*\*|\*(?![\s*])([^*]*[^\s*])\*(?!\*)|(^|[^\p{L}\p{N}_])_(?![\s_])([^_]*[^\s_])_(?![\p{L}\p{N}_])/gu;
+function styled(s,plain){
+  function tag(name,t){return plain?t:'<'+name+'>'+t+'</'+name+'>'}
+  return s.replace(STYLE,function(m,code,escaped,bold,star,before,line){
+    if(code)return tag('code',code);
+    if(escaped)return escaped;
+    if(bold)return tag('strong',styled(bold,plain));
+    if(star)return tag('em',styled(star,plain));
+    return line?before+tag('em',styled(line,plain)):m;
+  });
+}
 // cite(items,url,named) gives the HTML for a citation, or null to show it as it is written.
 // named: it is part of the sentence. bare: written -@key, to show only the part.
 function inline(s,cite){
-  s=esc(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  s=styled(esc(s));
   function link(m,t,u){if(REF.test(u))return '<a href="'+u+'" data-ref="'+u.slice(1)+'">'+t+'</a>';return URL_START.test(u)?'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+t+'</a>':m}
   return s.replace(INLINE,function(m,space,group,url,lead,bare,key,part,t,u){
     if(m==='\\@')return '@';
+    if(/^<code>/.test(m))return m;
     if(t)return link(m,t,u);
     var items=key?[{before:'',bare:!!bare,key:key,after:part?', '+part:''}]:citedIn(group),html=items&&cite?cite(items,url,!!key&&!bare):null;
     if(html===null)return url?space+link(m,group,url):m;
@@ -131,8 +144,16 @@ function citations(lines){
 function render(lines,cite){
   var out=[],para=[],list=null;
   function fp(){if(para.length){var h='';para.forEach(function(l,i){var hard=/\\$/.test(l)||/ {2,}$/.test(l);var t=l.replace(/\\$/,'').replace(/\s+$/,'');h+=inline(t,cite)+(i<para.length-1?(hard?'<br>':' '):'')});out.push('<p>'+h+'</p>');para=[]}}
-  function fl(){if(list){out.push('<ul>'+list.join('')+'</ul>');list=null}}
-  lines.forEach(function(l){var m=l.match(/^\s*[-*]\s+(.*)$/);if(m){fp();(list=list||[]).push('<li>'+inline(m[1],cite)+'</li>')}else if(/^\s*$/.test(l)){fp();fl()}else{fl();para.push(l)}});
+  function fl(){if(list){out.push('<'+list.tag+(list.start>1?' start="'+list.start+'"':'')+'>'+list.items.join('')+'</'+list.tag+'>');list=null}}
+  // Blank lines may separate items. Inside a paragraph, a line like "2024. It" is not an item.
+  lines.forEach(function(l){
+    var m=l.match(/^\s*(?:[-*]|(\d{1,9})[.)])\s+(.*)$/),tag=m&&m[1]?'ol':'ul';
+    if(m&&!(m[1]&&+m[1]!==1&&para.length)){
+      fp();if(list&&list.tag!==tag)fl();
+      (list=list||{tag:tag,start:+m[1],items:[]}).items.push('<li>'+inline(m[2],cite)+'</li>');
+    }else if(/^\s*$/.test(l))fp();
+    else{fl();para.push(l)}
+  });
   fp();fl();return out.join('');
 }
 function attrs(s){var o={},r=/([\w-]+)=([\w-]+)/g,m;while((m=r.exec(s)))o[m[1]]=m[2];return o}
@@ -339,7 +360,7 @@ class SvgBrowser extends HTMLElement{
           if(used.indexOf(x.key)<0)used.push(x.key);
           var own=source.match(/\]\(((?:https?:\/\/|\/|\.)[^)\s]+)\)/),to=i===items.length-1&&url&&URL_START.test(url)?url:own&&esc(own[1]);
           var part=x.after.replace(/^,\s*/,''),bare=x.bare&&part;
-          var text=x.before+'<abbr title="'+esc(source.replace(/\[([^\]]+)\]\([^)\s]+\)/g,'$1'))+'">'+(bare?part:x.key)+'</abbr>'+(bare||!part?'':named?' ['+part+']':x.after);
+          var text=x.before+'<abbr title="'+esc(styled(source,true).replace(/\[([^\]]+)\]\([^)\s]+\)/g,'$1'))+'">'+(bare?part:x.key)+'</abbr>'+(bare||!part?'':named?' ['+part+']':x.after);
           return to?'<a href="'+to+'" target="_blank" rel="noopener noreferrer">'+text+'</a>':text;
         }).join('; ');
         return '<span class="cite'+(named?' named':'')+'">'+(named?shown:'['+shown+']')+'</span>';

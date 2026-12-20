@@ -182,6 +182,21 @@ Then('the description says {string}', async ({ page }, text) => {
   await expect(page.locator('#desc p')).toHaveText(text);
 });
 
+Then('the description is formatted as {string}', async ({ page }, html) => {
+  await expect.poll(() => page.locator('#desc p').innerHTML()).toBe(html);
+});
+
+Then('the link {string} goes to {string}', async ({ page }, text, url) => {
+  await expect(page.locator('#desc a').getByText(text, { exact: true })).toHaveAttribute('href', url);
+});
+
+Then('the description has the parts', async ({ page }, table) => {
+  await expect.poll(() => page.locator('#desc > :not(h2)').evaluateAll((parts) => parts.map((part) => {
+    const items = [...part.querySelectorAll('li')].map((item) => item.textContent);
+    return [part.localName + (part.start ? ` from ${part.start}` : ''), items.join(', ') || part.textContent];
+  }))).toEqual(table.raw());
+});
+
 Then('the narrative says {string}', async ({ page }, text) => {
   await expect(page.locator('#desc h2')).toHaveCount(0);
   await expect(page.locator('#desc p')).toHaveText(text);

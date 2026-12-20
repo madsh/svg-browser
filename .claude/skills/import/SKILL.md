@@ -70,6 +70,7 @@ If the site has an SVG that may be used, keep the drawing and only add the ids. 
 - If the site is in another language than the main one, mark its texts with `lang=xx`. The main language then has only the headings, with the names as on the site, until it is translated in step 9.
 - Every box and relation needs a heading. Names should be unique, so when you name relations yourself, make each name different, such as "Jurisdiction specialises Legal Act". Keep names the original repeats. Relations need `target`.
 - List the page under `# Sources`, and cite the part of it after each text: `[@Site, Structure, 2](https://…#structure)`.
+- If a source is only an address or a link with a one-word title, write the name of the site after it: `- [@ELAP]: [ELAP](https://…), Joinup`. Other markdown viewers hide it otherwise.
 
 ## 5. Put them in a folder
 

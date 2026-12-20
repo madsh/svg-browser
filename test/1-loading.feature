@@ -85,6 +85,66 @@ Feature: Loading figures and their texts
       Then the title is "2-validation-no-markdown"
       And "a" has the label "Box A"
 
+  Rule: Texts can be formatted with the shortcuts of a markdown editor
+
+    Background:
+      Given the file "1-loading.md" says
+        """
+        # Box A {#a}
+
+        A text.
+        """
+      And I open the figure "1-loading"
+
+    Scenario Outline: Formatting: <what>
+      Given I edit "1-loading.md" from "A text." to "<markdown>"
+      When I choose the figure "1-loading"
+      And I click on "a"
+      Then the description is formatted as "<html>"
+
+      Examples:
+        | what                     | markdown                                 | html                                                       |
+        | bold                     | A **bold** word.                         | A <strong>bold</strong> word.                              |
+        | italic                   | An *italic* and _another_ word.          | An <em>italic</em> and <em>another</em> word.              |
+        | code                     | Use `a*b*c` and `@media`.                | Use <code>a*b*c</code> and <code>@media</code>.            |
+        | italic in bold           | **All *of* it**                          | <strong>All <em>of</em> it</strong>                        |
+        | HTML in code             | `<b>`                                    | <code>&lt;b&gt;</code>                                     |
+        | not italic               | 2 * 3 * 4 in a_file_name                 | 2 * 3 * 4 in a_file_name                                   |
+        | an ordinary star         | \\*not italic\\*                         | *not italic*                                               |
+        | an address is unchanged  | See https://docs.example/_a_/*b*         | See https://docs.example/_a_/*b*                           |
+
+    Scenario: An address with underscores still works in a link
+      Given I edit "1-loading.md" from "A text." to "*See [this](https://docs.example/_a_/b).*"
+      When I choose the figure "1-loading"
+      And I click on "a"
+      Then the description says "See this."
+      And the link "this" goes to "https://docs.example/_a_/b"
+
+    Scenario: Numbered lists, also with blank lines between the items
+      Given the file "1-loading.md" says
+        """
+        # Box A {#a}
+
+        1. First
+        2. *Second*
+
+        3. Third
+
+        - A bullet
+
+        4. Fourth
+
+        The law is from
+        2024. It is new.
+        """
+      When I choose the figure "1-loading"
+      And I click on "a"
+      Then the description has the parts
+        | ol from 1 | First, Second, Third                 |
+        | ul        | A bullet                             |
+        | ol from 4 | Fourth                               |
+        | p         | The law is from 2024. It is new.     |
+
   Rule: Citations in the texts point to a part of a source
 
     # Each source is listed once in the markdown, and used in all languages. A citation says

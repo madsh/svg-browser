@@ -41,6 +41,8 @@ You can export again at any time. Moving things around is fine; after renaming a
 
 Save the `.md` file and click anywhere in the figure to see the change. To see changes to the `.svg` file, click the figure in the list. To see new figures in the list, close and open the left menu. In browsers other than Chrome and Edge, you may have to load a local folder again first.
 
+Texts can have **bold**, *italic*, `code`, links, and bulleted or numbered lists. Other markdown, such as tables, smaller headings (`###`) and lists in lists, is not supported. Any markdown editor will do, but its preview shows things like `{#data-provider}` as plain text.
+
 Mistakes in the markdown are listed at the bottom of the left menu. Click one to open the file in a new tab.
 
 ## Citing sources
