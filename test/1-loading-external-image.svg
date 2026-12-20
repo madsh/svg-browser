@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" role="img" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<!-- For security: tests that a figure cannot contact other servers. -->
+<image href="https://example.com/tracker.png" x="0" y="0" width="10" height="10"/>
+<g id="a"><rect x="20" y="20" width="140" height="60" fill="none" stroke="var(--rule,#aab1ba)" stroke-width="0.75"/>
+<text x="90" y="50" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="var(--ink,#1c1f24)">Box A</text></g>
+</svg>
