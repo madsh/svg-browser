@@ -402,3 +402,43 @@ Feature: Navigation
       And I press "ArrowLeft"
       Then the text pane is 340 pixels wide
       And no step is current
+
+  Rule: The height of the warnings can be changed
+
+    # At first they take 35% of the window at most. The menu is narrow, so that they are long.
+
+    Background:
+      Given the window is 600 pixels high
+      And I open the figure "2-validation"
+      When I drag the edge of the menu pane 80 pixels to the left
+      Then the warning pane is 210 pixels high
+
+    Scenario: Dragging the edge of the warnings
+      When I drag the edge of the warning pane 60 pixels up
+      Then the warning pane is 270 pixels high
+      When I drag the edge of the warning pane 100 pixels down
+      Then the warning pane is 170 pixels high
+
+    Scenario: The warnings can't become too low or hide the list of figures
+      When I drag the edge of the warning pane 180 pixels down
+      Then the warning pane is 52 pixels high
+      When I drag the edge of the warning pane 500 pixels up
+      Then the list of figures is at least 60 pixels high
+      And the warnings are in the left menu, between the figures and the source
+
+    Scenario: The height is kept, but is never more than the warnings need
+      When I drag the edge of the warning pane 60 pixels up
+      And I choose the figure "2-validation-no-markdown"
+      Then the figure "2-validation-no-markdown" is shown
+      And the warning pane is no higher than its text
+      When I drag the edge of the warning pane 5 pixels up
+      And I choose the figure "3-navigation"
+      Then the edge of the warning pane is hidden
+      When I choose the figure "2-validation"
+      Then the warning pane is 270 pixels high
+
+    Scenario: The height can be changed with the keyboard
+      When I move the keyboard focus to the edge of the warning pane
+      And I press "ArrowUp"
+      Then the warning pane is 230 pixels high
+      And the figure "2-validation" is shown

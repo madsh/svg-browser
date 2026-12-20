@@ -18,12 +18,13 @@ aside.closed{flex-basis:0;padding:0;border:0}aside.closed>:not(.toggle){display:
 .grip{position:absolute;top:0;bottom:0;right:-5px;width:9px;cursor:col-resize;touch-action:none}#text .grip{right:auto;left:-5px}\
 .grip::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px}.grip:hover::after,.grip:focus-visible::after,.drag .grip:active::after{background:var(--accent)}.grip:focus-visible{outline:none}\
 .app.drag{cursor:col-resize;user-select:none;-webkit-user-select:none}.app.drag aside{transition:none}\
+.grip.row{position:relative;flex:none;right:auto;width:auto;height:9px;margin:4px 0 -5px;cursor:row-resize}.grip.row::after{left:0;right:0;top:3px;bottom:auto;width:auto;height:3px}.app.drag.rows{cursor:row-resize}\
 #aside.closed .toggle{position:absolute;left:8px;top:12px}\
 #text.closed .toggle{position:absolute;right:96px;top:12px;margin:0}\
 .toggle{display:flex;align-items:center;justify-content:center;flex:none;align-self:flex-end;width:32px;height:32px;padding:0;margin:0 0 8px}#text .toggle{align-self:flex-start}\
 .toggle svg{width:18px;height:18px;transition:transform .15s}aside.closed .toggle svg{transform:rotate(180deg)}\
 #source{flex:none;margin:8px 0 0;padding:10px 2px 0;border-top:1px solid var(--line);font-size:12px}\
-#where{margin:0 0 6px;color:var(--muted);overflow-wrap:anywhere}#where:empty{display:none}\
+#where{display:flex;margin:0 0 6px;color:var(--muted)}#where:empty{display:none}#where b{flex:none;max-width:100%;font-weight:400;overflow-wrap:anywhere}#where span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 #source .link{font-size:12px;color:var(--accent);border:0;border-radius:2px;padding:0;margin:0 12px 0 0}#source .link:hover{text-decoration:underline}\
 #urlform{display:flex;gap:4px;margin:0 0 8px}#urlform[hidden]{display:none}#urlform button{font-size:12px}\
 #url{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:6px 8px}\
@@ -40,7 +41,7 @@ h1{font-size:20px;font-weight:600;margin:0}\
 #langmenu[hidden]{display:none}\
 #langmenu button{display:flex;justify-content:space-between;width:100%;border:0;border-radius:6px;text-align:left}\
 #langmenu button:hover,#langmenu button:focus-visible{background:var(--panel)}#langmenu button[aria-checked="true"]{font-weight:600}\
-#warnings{flex:none;margin:8px 0 0;padding:10px 2px 0;max-height:35vh;overflow-wrap:anywhere;overflow:auto;background:var(--bg);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}#warnings[hidden]{display:none}\
+#warnings{flex:none;margin:0;padding:10px 2px 0;max-height:clamp(52px,var(--warning-height,35vh),min(70vh,100vh - 220px));overflow-wrap:anywhere;overflow:auto;background:var(--bg);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}#warnings[hidden]{display:none}\
 #warnings ul{list-style:none;margin:0;padding:0}#warnings li{position:relative;padding-left:18px;white-space:pre-line}#warnings li+li{margin-top:2px}#warnings a{color:inherit;text-decoration:none}#warnings a:hover,#warnings a:focus-visible{text-decoration:underline}\
 #warnings li::before{content:"⚠\\FE0E" / "";position:absolute;left:0;color:var(--warn)}\
 #fig svg{display:block;width:100%;height:auto;max-height:calc(100vh - 108px)}#fig svg g[id]{cursor:pointer}#fig svg rect{pointer-events:all}#fig svg [tabindex]{outline:none}\
@@ -59,6 +60,7 @@ var HTML='<style>'+CSS+'</style>\
 <aside id="aside">\
 <button id="toggle" class="toggle" aria-label="Toggle menu" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>\
 <ul id="files"></ul>\
+<div id="warninggrip" class="grip row" role="separator" aria-orientation="horizontal" aria-label="Height of the warnings" tabindex="0" hidden></div>\
 <section id="warnings" aria-label="Warnings" aria-live="polite" hidden><ul></ul></section>\
 <div id="source">\
 <p id="where"></p>\
@@ -570,7 +572,7 @@ class SvgBrowser extends HTMLElement{
     function showWarnings(){
       if(S.error)showMenu(true); // an error must be seen
       var found=S.shown?warnings():[],box=$('warnings'),url=found.length?markdownUrl():null;
-      box.hidden=!S.error&&!found.length;
+      box.hidden=$('warninggrip').hidden=!S.error&&!found.length;
       box.querySelector('ul').innerHTML=(S.error?'<li>'+esc(S.error)+'</li>':'')+found.map(function(w){
         return '<li>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" title="Open the markdown file">'+esc(w)+'</a>':esc(w))+'</li>';
       }).join('');
@@ -627,24 +629,34 @@ class SvgBrowser extends HTMLElement{
     root.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('langmenu').hidden){ev.preventDefault();closeMenu();$('langbtn').focus()}});
     function showText(on){$('text').classList.toggle('closed',!on);$('texttoggle').setAttribute('aria-expanded',on)}
     $('texttoggle').onclick=function(){showText($('text').classList.contains('closed'))};
-    // Drag the edge of a pane, or use the arrow keys on it. The CSS keeps the width within limits.
-    function resizable(grip,pane,name,side){ // side: 1 if the pane grows to the right, -1 to the left
-      function set(w){$('app').style.setProperty(name,w+'px');grip.setAttribute('aria-valuenow',pane.offsetWidth)}
+    // Drag the edge of a pane, or use the arrow keys on it. The CSS keeps the size within limits.
+    // side: 1 if the pane grows to the right, -1 to the left or, with rows, up.
+    // The warnings are never higher than their text, so there the size is the most they may take.
+    function resizable(grip,pane,name,side,rows){
+      function size(){return rows?pane.offsetHeight:pane.offsetWidth}
+      function most(){return rows?parseFloat(getComputedStyle(pane).maxHeight):0}
+      function set(w,before){if(rows&&w>pane.scrollHeight)w=Math.max(w,before);$('app').style.setProperty(name,w+'px');grip.setAttribute('aria-valuenow',size())}
       grip.onmousedown=function(ev){ev.preventDefault()}; // keeps the focus, and so the keys, on the figure
       grip.onpointerdown=function(ev){
         if(ev.button)return;
-        var x=ev.clientX,w=pane.offsetWidth;
-        grip.setPointerCapture(ev.pointerId);$('app').classList.add('drag');
-        grip.onpointermove=function(e){set(w+side*(e.clientX-x))};
+        var at=rows?'clientY':'clientX',x=ev[at],w=size(),before=most();
+        grip.setPointerCapture(ev.pointerId);$('app').classList.add('drag');$('app').classList.toggle('rows',!!rows);
+        grip.onpointermove=function(e){set(w+side*(e[at]-x),before)};
         grip.onlostpointercapture=function(){grip.onpointermove=null;$('app').classList.remove('drag')};
       };
       grip.onkeydown=function(ev){
-        var d={ArrowRight:1,ArrowLeft:-1}[ev.key];
-        if(d){ev.preventDefault();set(pane.offsetWidth+d*side*20)}
+        var d=(rows?{ArrowDown:1,ArrowUp:-1}:{ArrowRight:1,ArrowLeft:-1})[ev.key];
+        if(d){ev.preventDefault();set(size()+d*side*20,most())}
       };
     }
     resizable($('menugrip'),$('aside'),'--menu-width',1);
     resizable($('textgrip'),$('text'),'--text-width',-1);
+    resizable($('warninggrip'),$('warnings'),'--warning-height',-1,true);
+    // "https://site.example/folder/page.html" as "site.example/fol…", with all of it as tooltip.
+    function showSource(name){
+      var m=name.match(/^(?:\w+:\/\/)?([^\/]*)(.*)$/),where=$('where');
+      where.title=name;where.innerHTML='<b>'+esc(m[1])+'</b><span>'+esc(m[2])+'</span>';
+    }
     function showMenu(on){
       if(on&&$('aside').classList.contains('closed'))refreshList();
       $('aside').classList.toggle('closed',!on);$('toggle').setAttribute('aria-expanded',on);
@@ -738,7 +750,7 @@ class SvgBrowser extends HTMLElement{
         if(my!==turn)return;
         var names=figureNames(files);
         if(!names.length){S.error='No SVG files in '+next.name;showWarnings();return}
-        source=next;showUrl(false);$('where').textContent=next.name;
+        source=next;showUrl(false);showSource(next.name);
         fillList(names);
         var start='';try{start=decodeURIComponent(location.hash.slice(1))}catch(e){}
         return load(names.indexOf(start)>=0?start:names[0]);

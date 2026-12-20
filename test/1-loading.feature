@@ -32,6 +32,13 @@ Feature: Loading figures and their texts
       When I choose the figure "EIF-blueprint"
       Then the figure "EIF-blueprint" is shown
 
+    Scenario: A long address is cut after the site, and shown in full with the mouse over it
+      Given I open the demo on GitHub Pages
+      Then the source takes one line, with all of "madsh.github.io" visible
+      When I drag the edge of the menu pane 80 pixels to the left
+      Then the source takes one line, with all of "madsh.github.io" visible
+      And the source is "https://madsh.github.io/svg-browser/examples/index.html"
+
     Scenario: The demo on GitHub Pages loads the SVG files a page links to
       Given I open the demo on GitHub Pages
       And the page "https://docs.example/guide.html" links to "figures/1-loading.svg, other.html, /figures/2-validation-no-markdown.svg"

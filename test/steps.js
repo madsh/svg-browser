@@ -228,7 +228,17 @@ Then('the browser blocks sending data to other servers', async ({ page }) => {
 });
 
 Then('the source is {string}', async ({ page }, name) => {
-  await expect(page.locator('#where')).toHaveText(name);
+  await expect(page.locator('#where')).toHaveAttribute('title', name); // seen with the mouse over it
+  await expect(page.locator('#where')).toHaveText(name.replace(/^\w+:\/\//, ''));
+});
+
+Then('the source takes one line, with all of {string} visible', async ({ page }, site) => {
+  await expect(page.locator('#where b')).toHaveText(site);
+  const [whole, first, rest] = await page.locator('#where, #where b, #where span').evaluateAll((all) =>
+    all.map((e) => ({ height: e.offsetHeight, line: parseFloat(getComputedStyle(e).lineHeight), cut: e.scrollWidth > e.clientWidth })));
+  expect(whole.height).toBeLessThan(1.5 * whole.line);
+  expect(first.cut).toBe(false);
+  expect(rest.cut).toBe(true);
 });
 
 When('I toggle the menu', async ({ page }) => {
@@ -424,20 +434,42 @@ Then('the figure is wider than before', async ({ page }) => {
   await expect.poll(async () => (await page.locator('#fig').boundingBox()).width).toBeGreaterThan(figureWidths.get(page) + 300);
 });
 
-const pane = { menu: '#aside', text: '#text' };
+const pane = { menu: '#aside', text: '#text', warning: '#warnings' };
+const paneHeight = (page, name) => page.locator(pane[name]).evaluate((e) => e.offsetHeight);
 const paneWidth = (page, name) => page.locator(pane[name]).evaluate((e) => e.offsetWidth);
 
-When('I drag the edge of the {word} pane {int} pixels to the {word}', async ({ page }, name, distance, direction) => {
+When(/^I drag the edge of the (\w+) pane (\d+) pixels (?:to the )?(left|right|up|down)$/, async ({ page }, name, distance, direction) => {
   const box = await page.locator(`#${name}grip`).boundingBox();
-  const [x, y] = [box.x + box.width / 2, box.y + 200];
+  const [x, y] = [box.x + box.width / 2, box.y + Math.min(box.height / 2, 200)];
+  const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[direction];
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + (direction === 'left' ? -distance : distance), y, { steps: 5 });
+  await page.mouse.move(x + dx * distance, y + dy * distance, { steps: 5 });
   await page.mouse.up();
 });
 
 Then('the {word} pane is {int} pixels wide', async ({ page }, name, width) => {
   await expect.poll(() => paneWidth(page, name)).toBe(width);
+});
+
+Then('the {word} pane is {int} pixels high', async ({ page }, name, height) => {
+  await expect.poll(() => paneHeight(page, name)).toBe(height);
+});
+
+// For a figure whose only warning is that it has no markdown.
+Then('the warning pane is no higher than its text', async ({ page }) => {
+  await expect(page.locator('#warnings li')).toHaveText([/^No markdown file/]); // waits for the new figure
+  const [pane, text] = [await paneHeight(page, 'warning'), await page.locator('#warnings ul').evaluate((e) => e.offsetHeight)];
+  expect(pane).toBeGreaterThan(text);
+  expect(pane - text).toBeLessThan(15);
+});
+
+Then('the list of figures is at least {int} pixels high', async ({ page }, height) => {
+  expect(await page.locator('#files').evaluate((e) => e.offsetHeight)).toBeGreaterThanOrEqual(height);
+});
+
+Then('the edge of the warning pane is hidden', async ({ page }) => {
+  await expect(page.locator('#warninggrip')).toBeHidden();
 });
 
 When('I move the keyboard focus to the edge of the {word} pane', async ({ page }, name) => {

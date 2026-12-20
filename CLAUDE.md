@@ -129,7 +129,7 @@ With an id, the heading is a new name for the box.
 - Supported body syntax: paragraphs, flat lists (`-`, `*` or `1.`), `**bold**`, `*italic*` or `_italic_`, `` `code` ``, links, and hard breaks (trailing `\` or two spaces). `\*` is an ordinary `*`, and `1\.` starts a line without making a list. Link URLs must start with `http(s)://`, `/`, `.` or `#`.
 - Use LF line endings; CRLF breaks front matter parsing.
 
-All warnings go in their own pane in the left menu, above the source, never among the texts. Loading errors open the menu if it is collapsed. `warnings()` finds them for the current figure in the current language only: mistakes in that language's entries, citations without a source, sources never cited (English), missing descriptions (English) or translations (other languages), and shared names. More than five missing descriptions or translations are counted as boxes and relations, with the names listed below. Missing texts fall back to English.
+All warnings go in their own pane in the left menu, above the source, never among the texts. Its top edge can be dragged; the pane is never higher than its warnings need. Loading errors open the menu if it is collapsed. `warnings()` finds them for the current figure in the current language only: mistakes in that language's entries, citations without a source, sources never cited (English), missing descriptions (English) or translations (other languages), and shared names. More than five missing descriptions or translations are counted as boxes and relations, with the names listed below. Missing texts fall back to English.
 
 ## Working in svg-browser.js
 
