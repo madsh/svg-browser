@@ -73,7 +73,7 @@ There are two kinds. Any `id` outside `<defs>` makes a figure the second kind.
 - The export has no ids or groups, only parts in drawing order: per box its filled body, outline, icon and name lines, then per relation its line, arrowhead and label.
 - `findElements()` groups these and gives ids. A box is known by its name: "Data provider" is `data-provider`. A relation is known by the boxes its line starts and ends at: `data-provider--service-provider`. If several go the same way, the label is added: `a--b--label`.
 - In dark mode these figures keep a white background, because Archi draws in black.
-- The drawing must stay pixel-identical until a label is replaced. A scenario checks this.
+- The drawing must stay pixel-identical until a label is replaced, except that names are no longer clipped: in other fonts than Archi's, the clipping cuts off letters. A scenario checks this.
 - It is only tested on boxes with one relation type. Nested boxes have code but no real export to test with; junctions and other unnamed shapes are skipped, and so are relations to them. Get a real export before extending it.
 
 **With ids**, usually written by hand:

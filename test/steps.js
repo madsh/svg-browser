@@ -537,14 +537,18 @@ Then('the relation is {string}', async ({ page }, text) => {
   await expect(page.locator('#desc .ends')).toHaveText(text);
 });
 
-// Compares with the file shown as an image, that is, without the viewer touching it.
+// Compares with the file itself, without the viewer touching it. The one difference allowed is
+// that names are not cut off: Archi clips them to their width in its own font, so on a computer
+// without that font, like the one running the tests on GitHub, the file loses the last letters.
 Then('the figure looks exactly like the file {string}', async ({ page }, file) => {
   await page.locator('#fig svg').hover({ position: { x: 1, y: 1 } });
   const shown = await page.locator('#fig svg').screenshot();
   const svg = fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/^[^]*?(?=<svg)/, '');
   await page.locator('#fig').evaluate((fig, text) => {
     const old = fig.querySelector('svg');
-    old.replaceWith(document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true));
+    const original = document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
+    for (const name of original.querySelectorAll('text')) name.closest('[clip-path]')?.removeAttribute('clip-path');
+    old.replaceWith(original);
   }, svg);
   expect((await page.locator('#fig svg').screenshot()).equals(shown)).toBe(true);
 });
