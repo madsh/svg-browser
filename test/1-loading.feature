@@ -239,6 +239,62 @@ Feature: Loading figures and their texts
       Then the description says "En bedre beskrivelse."
       And the title is "Titel fra markdown"
 
+  Rule: A markdown file can have another main language than English
+
+    Background:
+      Given the file "1-loading.md" says
+        """
+        ---
+        lang: da
+        title:
+          da: Dansk titel
+          en: English title
+        ---
+
+        Dansk narrativ.
+
+        # Boks A {#a}
+
+        Dansk beskrivelse af A.
+
+        ## Fører til {#a-b target=b}
+
+        Dansk beskrivelse af relationen.
+
+        # Boks B {#b}
+
+        Dansk beskrivelse af B.
+
+        # Box A {#a lang=en}
+
+        English description of A.
+
+        # Extra {#extra lang=en}
+        """
+      And I open the figure "1-loading"
+
+    Scenario: The figure opens in its main language, without warnings
+      Then the title is "Dansk titel"
+      And "a" has the label "Boks A"
+      And the narrative says "Dansk narrativ."
+      And there are no warnings
+      And the language menu lists "Danish, English"
+
+    Scenario: English is a translation, and what it lacks falls back to the main language
+      When I choose the language "en"
+      Then the title is "English title"
+      And "a" has the label "Box A"
+      And "b" has the label "Boks B"
+      And the narrative says "Dansk narrativ."
+      And the warnings are
+        | Id not found in the SVG: extra    |
+        | No Danish entry: extra            |
+        | No translation: narrative, a-b, b |
+
+    Scenario: The next figure opens in English again
+      When I choose the figure "3-navigation"
+      Then the language menu lists "English, Danish"
+
   Rule: The markdown is read again on every click, so edits show without reloading the page
 
     Background:

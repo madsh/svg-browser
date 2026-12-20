@@ -321,6 +321,13 @@ Feature: Navigation
     Scenario: The text is to the right of the figure
       Then the text is to the right of the figure
 
+    Scenario: A long text scrolls up and down, but never sideways
+      Given the window is 130 pixels high
+      When I edit "3-navigation.md" from "Description of step A." to "See https://example.com/a_long_address_without_any_spaces_that_is_much_wider_than_the_text_pane_and_has_to_be_broken."
+      And I click on "a"
+      Then the text scrolls up and down only
+      And the text reaches the bottom of the window
+
     Scenario: The text pane collapses completely and opens again
       When I notice how wide the figure is
       And I toggle the text

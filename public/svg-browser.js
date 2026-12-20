@@ -14,7 +14,7 @@ var CSS='\
 .app{--menu:clamp(140px,var(--menu-width,220px),40vw);--texts:clamp(200px,var(--text-width,320px),40vw)}\
 aside{flex:0 0 var(--menu);min-width:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;border-right:1px solid var(--line);padding:12px 8px;transition:flex-basis .15s}\
 aside.closed{flex-basis:0;padding:0;border:0}aside.closed>:not(.toggle){display:none}\
-#text{flex-basis:var(--texts);padding:12px 16px 0;border-right:0;border-left:1px solid var(--line)}#text.closed{flex-basis:0;padding:0;border:0}\
+#text{flex-basis:var(--texts);padding:12px 0 0 16px;border-right:0;border-left:1px solid var(--line)}#text.closed{flex-basis:0;padding:0;border:0}\
 .grip{position:absolute;top:0;bottom:0;right:-5px;width:9px;cursor:col-resize;touch-action:none}#text .grip{right:auto;left:-5px}\
 .grip::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px}.grip:hover::after,.grip:focus-visible::after,.drag .grip:active::after{background:var(--accent)}.grip:focus-visible{outline:none}\
 .app.drag{cursor:col-resize;user-select:none;-webkit-user-select:none}.app.drag aside{transition:none}\
@@ -41,17 +41,17 @@ h1{font-size:20px;font-weight:600;margin:0}\
 #langmenu button{display:flex;justify-content:space-between;width:100%;border:0;border-radius:6px;text-align:left}\
 #langmenu button:hover,#langmenu button:focus-visible{background:var(--panel)}#langmenu button[aria-checked="true"]{font-weight:600}\
 #warnings{flex:none;margin:8px 0 0;padding:10px 2px 0;max-height:35vh;overflow-wrap:anywhere;overflow:auto;background:var(--bg);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}#warnings[hidden]{display:none}\
-#warnings ul{list-style:none;margin:0;padding:0}#warnings li{position:relative;padding-left:18px}#warnings li+li{margin-top:2px}#warnings a{color:inherit;text-decoration:none}#warnings a:hover,#warnings a:focus-visible{text-decoration:underline}\
+#warnings ul{list-style:none;margin:0;padding:0}#warnings li{position:relative;padding-left:18px;white-space:pre-line}#warnings li+li{margin-top:2px}#warnings a{color:inherit;text-decoration:none}#warnings a:hover,#warnings a:focus-visible{text-decoration:underline}\
 #warnings li::before{content:"⚠\\FE0E" / "";position:absolute;left:0;color:var(--warn)}\
 #fig svg{display:block;width:100%;height:auto;max-height:calc(100vh - 108px)}#fig svg g[id]{cursor:pointer}#fig svg rect{pointer-events:all}#fig svg [tabindex]{outline:none}\
 @media (prefers-color-scheme:dark){#fig.paper>svg{background:#fff}}\
 #fig svg .light{animation:light .25s}@keyframes light{from{opacity:0}}\
-#desc{min-height:0;overflow:auto;margin:0 0 12px}#desc[hidden]{display:none}\
+#desc{flex:1;min-height:0;overflow:auto;overflow-wrap:anywhere;padding:0 16px 12px 0}#desc[hidden]{display:none}\
 #desc h2{font-size:16px;margin:0 0 2px}#desc p{margin:6px 0}.ends{font-size:12px;color:var(--muted)}#desc ul{margin:6px 0;padding-left:22px}#desc a{color:var(--accent)}\
 #desc .cite{font-size:12px;font-weight:400;color:var(--muted)}#desc .cite.named{font:inherit;color:inherit}#desc .cite a{color:inherit;text-decoration:none}#desc .cite a:hover,#desc .cite a:focus-visible{color:var(--accent);text-decoration:underline}\
 #desc .sources{margin:12px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}#desc .sources div{margin:0 0 4px}#desc dt,#desc dd{display:inline;margin:0}\
 #desc.steps p,#desc.steps li{cursor:pointer}#desc.steps.on p,#desc.steps.on li{color:var(--muted)}#desc.steps.on [aria-current]{color:var(--ink);font-weight:600}\
-#tip{position:fixed;z-index:6;max-width:min(320px,calc(100vw - 16px));padding:8px 12px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:14px;pointer-events:none}#tip[hidden]{display:none}\
+#tip{position:fixed;z-index:6;max-width:min(320px,calc(100vw - 16px));padding:8px 12px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:14px;overflow-wrap:anywhere;pointer-events:none}#tip[hidden]{display:none}\
 #tip h2{font-size:14px;margin:0}#tip p,#tip ul{margin:4px 0 0}#tip ul{padding-left:20px}#tip a{color:inherit}\
 @media (max-width:800px){#text:not(.closed){position:fixed;left:0;right:0;bottom:0;top:auto;height:45vh;background:var(--bg);border-left:0;border-top:1px solid var(--line)}#aside:not(.closed)~#text{left:var(--menu)}#text .grip{display:none}main{padding-bottom:45vh}}';
 var HTML='<style>'+CSS+'</style>\
@@ -283,18 +283,20 @@ class SvgBrowser extends HTMLElement{
     var ui={};[].forEach.call(root.querySelectorAll('[id]'),function(e){ui[e.id]=e});
     var $=function(id){return ui[id]}; // not a lookup in the page: a figure may have an element called "text"
     var listing=new URL(this.getAttribute('src')||'index.html',document.baseURI);
-    var S={name:null,els:{},db:{},titles:{},sources:{},error:'',lang:'en',sel:null,found:{},names:{},hasMd:false,shown:false,step:0}; // step: 0 is the whole narrative, 1 its first step
+    var S={name:null,els:{},db:{},titles:{},sources:{},error:'',main:'en',lang:'en',sel:null,found:{},names:{},hasMd:false,shown:false,step:0}; // step: 0 is the whole narrative, 1 its first step
     var source=null,loading=null,reads=0,lists=0,turn=0; // turn: lets a newer request cancel an older, slower one
 
     function parse(md){
-      var out={},last=null,c=null,pre=[],seen=false,titles={},sources=Object.create(null),lines=md.split('\n');
+      var out={},last=null,c=null,pre=[],seen=false,titles={},sources=Object.create(null),lines=md.split('\n'),main='en';
       if(lines[0]==='---'){
         var k=lines.indexOf('---',1);
         if(k>0){
           var inT=false;
+          // The language of everything that is not marked with another one.
+          lines.slice(1,k).forEach(function(l){var t=l.match(/^lang:\s*["']?([A-Za-z][\w-]*)["']?\s*$/);if(t)main=t[1]});
           lines.slice(1,k).forEach(function(l){
             var t=l.match(/^title:\s*(.*)$/);
-            if(t){inT=true;if(t[1])titles.en=t[1].trim();return}
+            if(t){inT=true;if(t[1])titles[main]=t[1].trim();return}
             var x=inT&&l.match(/^\s+([\w-]+):\s*(.+)$/);
             if(x){titles[x[1]]=x[2].trim()}else if(!/^\s*$/.test(l)){inT=false}
           });
@@ -309,21 +311,21 @@ class SvgBrowser extends HTMLElement{
         if(m){
           seen=true;var a=attrs(m[4]||''),relation=m[1].length===2&&ARROW.test(m[2]);
           // "A → B" tells which relation it is, and is not a new label for it.
-          c={id:m[3]||(relation?relationSlug(m[2]):slug(m[2])),level:m[1].length,label:relation?null:m[2],lang:a.lang||'en',target:a.target,lines:[]};
-          if(c.lang==='en'){if(c.level===1)last=c.id;else c.source=last}
-          if(c.lang==='en'&&c.id==='narrative')S.reserved=true;
+          c={id:m[3]||(relation?relationSlug(m[2]):slug(m[2])),level:m[1].length,label:relation?null:m[2],lang:a.lang||main,target:a.target,lines:[]};
+          if(c.lang===main){if(c.level===1)last=c.id;else c.source=last}
+          if(c.lang===main&&c.id==='narrative')S.reserved=true;
           out[c.lang+':'+c.id]=c;
         }else if(c){c.lines.push(l)}else if(!seen){pre.push(l)}
       });
-      out['en:narrative']={id:'narrative',level:1,label:'Narrative',lang:'en',lines:pre};
+      out[main+':narrative']={id:'narrative',level:1,label:'Narrative',lang:main,lines:pre};
       // A heading above the list of sources is not an element.
-      if(Object.keys(sources).length&&!hasText(out['en:sources']))delete out['en:sources'];
-      S.titles=titles;S.sources=sources;
+      if(Object.keys(sources).length&&!hasText(out[main+':sources']))delete out[main+':sources'];
+      S.main=main;S.titles=titles;S.sources=sources;
       return out;
     }
     function hasText(d){return !!d&&/\S/.test(d.lines.join(''))}
-    // The text of an element or the narrative: in the chosen language, or else in English.
-    function text(id){var d=S.db[S.lang+':'+id],en=S.db['en:'+id];return hasText(d)?d.lines:hasText(en)?en.lines:[]}
+    // The text of an element or the narrative: in the chosen language, or else in the main one.
+    function text(id){var d=S.db[S.lang+':'+id],main=S.db[S.main+':'+id];return hasText(d)?d.lines:hasText(main)?main.lines:[]}
     // A text with its citations, like "[EIF, page 9]", and the sources they refer to below it.
     // The key is the label, and the whole source is its tooltip. With plain, as at the mouse,
     // there is nothing to click, so only keys that are part of a sentence are shown.
@@ -446,8 +448,8 @@ class SvgBrowser extends HTMLElement{
     };
     // The heading in the text pane is what tells elements apart, so names should be unique.
     function labelOf(id){
-      var own=S.hasMd&&S.db[S.lang+':'+id],en=S.hasMd&&S.db['en:'+id];
-      return (own&&own.label)||(en&&en.label)||S.names[id]||'';
+      var own=S.hasMd&&S.db[S.lang+':'+id],main=S.hasMd&&S.db[S.main+':'+id];
+      return (own&&own.label)||(main&&main.label)||S.names[id]||'';
     }
     function setLabel(id,label){
       var e=S.els[id],x=S.found[id],t=labelEl(e);
@@ -497,32 +499,44 @@ class SvgBrowser extends HTMLElement{
     }
     // Everything wrong with this figure in the chosen language.
     function warnings(){
-      var out=[],lang=S.lang,en=function(id){return S.db['en:'+id]},list=function(text,ids){if(ids.length)out.push(text+': '+ids.join(', '))};
+      var out=[],lang=S.lang,main=function(id){return S.db[S.main+':'+id]},list=function(text,ids){if(ids.length)out.push(text+': '+ids.join(', '))};
       if(!Object.keys(S.els).length)out.push('No named elements in the SVG. When exporting from Archi, turn off "Render text as shapes"');
       if(!S.hasMd)return out.concat('No markdown file: '+S.name+'.md',sharedNames());
       var entries=Object.keys(S.db).map(function(k){return S.db[k]}).filter(function(e){return e.lang===lang});
       var own=entries.filter(function(e){return e.id!=='narrative'});
       var pick=function(test){return own.filter(test).map(function(e){return e.id})};
-      if(lang==='en'&&S.reserved)list('Reserved id used in English',['narrative']);
+      if(lang===S.main&&S.reserved)list('Reserved id used in '+languageName(S.main),['narrative']);
       list('Id not found in the SVG',pick(function(e){return !S.els[e.id]}));
-      if(lang==='en')list('Target is not a box',own.filter(function(e){return e.level===2&&!S.found[e.id]&&!(en(e.target)&&en(e.target).level===1)}).map(function(e){return e.id+' → '+(e.target||'none')}));
+      if(lang===S.main)list('Target is not a box',own.filter(function(e){return e.level===2&&!S.found[e.id]&&!(main(e.target)&&main(e.target).level===1)}).map(function(e){return e.id+' → '+(e.target||'none')}));
       else{
-        list('No English entry',pick(function(e){return !en(e.id)}));
-        list('Wrong heading level',pick(function(e){return en(e.id)&&en(e.id).level!==e.level}));
+        list('No '+languageName(S.main)+' entry',pick(function(e){return !main(e.id)}));
+        list('Wrong heading level',pick(function(e){return main(e.id)&&main(e.id).level!==e.level}));
       }
       var links=[];entries.forEach(function(e){refs(e.lines).forEach(function(id){if(!S.els[id]&&links.indexOf(id)<0)links.push(id)})});
       list('Link to unknown id',links);
       var keys=[],listed=Object.keys(S.sources).length>0;
       entries.forEach(function(e){citations(e.lines).forEach(function(c){if(!S.sources[c.key]&&(c.sure||listed)&&keys.indexOf(c.key)<0)keys.push(c.key)})});
       list('No source for the citation',keys);
-      if(lang==='en'){
+      if(lang===S.main){
         var used=[];Object.keys(S.db).forEach(function(k){citations(S.db[k].lines).forEach(function(c){used.push(c.key)})});
         list('Source is never cited',Object.keys(S.sources).filter(function(key){return used.indexOf(key)<0}));
       }
       // In a figure without ids, the names are shown the way they are written as headings.
       var heading=function(id){var x=S.found[id];return !x?id:x.line?x.from.name+' → '+x.to.name+(/--.*--/.test(id)?': '+x.name:''):x.name};
-      if(lang==='en')list('No description',['narrative'].concat(Object.keys(S.els)).filter(function(id){return !hasText(en(id))}).map(heading));
-      else list('No translation',(S.titles.en&&!S.titles[lang]?['title']:[]).concat(['narrative'],Object.keys(S.db).filter(function(k){return /^en:/.test(k)&&k!=='en:narrative'}).map(function(k){return k.slice(3)})).filter(function(id){return id==='title'||(hasText(en(id))&&!hasText(S.db[lang+':'+id]))}));
+      // A short list gives the ids. A long one is counted, with the names below: boxes, then relations.
+      var missing=function(text,ids,write){
+        if(ids.length<6)return list(text,ids.map(write));
+        var other=[],boxes=[],relations=[];
+        ids.forEach(function(id){
+          if(!S.els[id])return other.push(id);
+          var x=S.found[id],relation=x?x.line:main(id)&&main(id).level===2;
+          (relation?relations:boxes).push('– '+(x&&x.line?heading(id):labelOf(id)||id));
+        });
+        var count=function(all,one,many){return all.length?[all.length+' '+(all.length===1?one:many)]:[]};
+        out.push([text+': '+other.concat(count(boxes,'box','boxes'),count(relations,'relation','relations')).join(', '),boxes.join('\n'),relations.join('\n')].filter(Boolean).join('\n\n'));
+      };
+      if(lang===S.main)missing('No description',['narrative'].concat(Object.keys(S.els)).filter(function(id){return !hasText(main(id))}),heading);
+      else missing('No translation',(S.titles[S.main]&&!S.titles[lang]?['title']:[]).concat(['narrative'],Object.keys(S.db).filter(function(k){return k.indexOf(S.main+':')===0&&k!==S.main+':narrative'}).map(function(k){return k.slice(S.main.length+1)})).filter(function(id){return id==='title'||(hasText(main(id))&&!hasText(S.db[lang+':'+id]))}),String);
       return out.concat(sharedNames());
     }
     // An address that shows the markdown as last read. Not the address of the file itself: browsers
@@ -566,15 +580,15 @@ class SvgBrowser extends HTMLElement{
       [].forEach.call($('langmenu').querySelectorAll('button'),function(b){b.setAttribute('aria-checked',b.dataset.l===l)});
       $('langcode').textContent=l.toUpperCase();
       Object.keys(S.els).forEach(function(id){setLabel(id,labelOf(id))});
-      var tt=(S.hasMd&&(S.titles[l]||S.titles.en))||S.name;
+      var tt=(S.hasMd&&(S.titles[l]||S.titles[S.main]))||S.name;
       $('title').textContent=tt;document.title=tt;
       showWarnings();
       show(S.sel);
     }
     function buildLangMenu(){
       var codes=[];
-      Object.keys(S.db).concat(Object.keys(S.titles).map(function(l){return l+':'})).forEach(function(k){var l=k.split(':')[0];if(l!=='en'&&codes.indexOf(l)<0)codes.push(l)});
-      codes.sort();codes.unshift('en');
+      Object.keys(S.db).concat(Object.keys(S.titles).map(function(l){return l+':'})).forEach(function(k){var l=k.split(':')[0];if(l!==S.main&&codes.indexOf(l)<0)codes.push(l)});
+      codes.sort();codes.unshift(S.main);
       var menu=$('langmenu');menu.innerHTML='';
       codes.forEach(function(c){
         var li=document.createElement('li');li.setAttribute('role','none');
@@ -617,7 +631,7 @@ class SvgBrowser extends HTMLElement{
     $('toggle').onclick=function(){showMenu($('aside').classList.contains('closed'))};
 
     function useMarkdown(md){
-      S.md=md;S.hasMd=!!md;S.titles={};S.sources={};S.reserved=false;S.db=md?parse(md):{};
+      S.md=md;S.hasMd=!!md;S.titles={};S.sources={};S.reserved=false;S.main='en';S.db=md?parse(md):{};
       buildLangMenu();
     }
     // Reads the markdown again, so that edits show without reloading the page. The language,
@@ -628,7 +642,7 @@ class SvgBrowser extends HTMLElement{
       source.read(S.name+'.md').then(function(md){
         if(my!==turn||mine!==reads||md===S.md)return;
         useMarkdown(md);
-        setLang($('langmenu').querySelector('[data-l="'+S.lang+'"]')?S.lang:'en');
+        setLang($('langmenu').querySelector('[data-l="'+S.lang+'"]')?S.lang:S.main);
       }).catch(function(){});
     }
     function load(name){
@@ -658,7 +672,7 @@ class SvgBrowser extends HTMLElement{
         return from.read(name+'.md').catch(function(){return null});
       }).then(function(md){
         if(my!==turn)return;
-        S.shown=true;useMarkdown(md);setLang('en');
+        S.shown=true;useMarkdown(md);setLang(S.main);
       }).catch(function(e){
         if(my!==turn)return;
         $('fig').innerHTML='';$('desc').hidden=true;$('title').textContent=name;

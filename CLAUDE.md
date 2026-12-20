@@ -117,7 +117,7 @@ With an id, the heading is a new name for the box.
 - Every `#` or `##` heading is an entry. `#` is a box or an item in a box; `##` is a relation.
 - Without `{#id}`, the id is made from the heading the same way as from the names in an Archi figure. Links and translations always use the id.
 - A relation heading with an arrow only identifies the relation; its label in the figure stays.
-- English is the default and the fallback. Other languages need `lang=xx`, and the heading level must match the English entry.
+- The main language is English, unless the front matter has a line like `lang: da`. Everything without `lang=xx` is in the main language, which the figure opens in and other languages fall back to. Other languages, then also English, need `lang=xx`, and the heading level must match the entry in the main language. Where this file says English about texts, it means the main language.
 - In a figure with ids, an English `##` entry needs a `target` that is an English `#` entry. Place it under its source box: the parser records the preceding `#` as `source`, though nothing uses that yet.
 - `[text](#element-id)` links to an element in the figure. In the narrative it makes a presentation: each paragraph or list item is a step, → and ← (or Page Down and Page Up) move between them, and a light falls on the linked elements while the rest of the figure is shaded. Highlighting must never change the colour or size of elements, and is only for narrative steps. A selected element is identified by the heading in the text pane alone. A narrative without such links has no steps. In a description, the link opens that element.
 - The step number is kept when the language changes, so translations of the narrative should have the same steps.
@@ -129,14 +129,14 @@ With an id, the heading is a new name for the box.
 - Supported body syntax: paragraphs, flat `-`/`*` lists, `**bold**`, links, and hard breaks (trailing `\` or two spaces). Link URLs must start with `http(s)://`, `/`, `.` or `#`.
 - Use LF line endings; CRLF breaks front matter parsing.
 
-All warnings go in their own pane in the left menu, above the source, never among the texts. Loading errors open the menu if it is collapsed. `warnings()` finds them for the current figure in the current language only: mistakes in that language's entries, citations without a source, sources never cited (English), missing descriptions (English) or translations (other languages), and shared names. Missing texts fall back to English.
+All warnings go in their own pane in the left menu, above the source, never among the texts. Loading errors open the menu if it is collapsed. `warnings()` finds them for the current figure in the current language only: mistakes in that language's entries, citations without a source, sources never cited (English), missing descriptions (English) or translations (other languages), and shared names. More than five missing descriptions or translations are counted as boxes and relations, with the names listed below. Missing texts fall back to English.
 
 ## Working in svg-browser.js
 
 - `CSS` and `HTML` are single-quoted JS strings with backslash line continuations. Every line but the last must end in `\` with nothing after it, and single quotes must be escaped.
 - The code is compact, mostly ES5 style (`var`, `function`, promise chains) inside one IIFE. Match it.
 - State lives in `S` within `connectedCallback`: `els` (SVG elements by id), `db` (entries keyed `lang:id`), `found` (what `findElements` returned; empty for figures with ids), `names` (labels in the SVG), `titles`, `lang`, `sel`, `error`, `hasMd`, `step` (0 is the whole narrative).
-- Flow: `open(source)` → `load(name)` → `sanitize` and `parse` → `buildLangMenu` → `setLang` → `show(id)`. Loading a figure resets the language to English.
+- Flow: `open(source)` → `load(name)` → `sanitize` and `parse` → `buildLangMenu` → `setLang` → `show(id)`. Loading a figure resets the language to its main one, `S.main`.
 - `refresh()` reads the markdown again on every click, Tab and Space, and redraws only if it changed, keeping language, step and element. The SVG is read again only when its figure is chosen in the list.
 - `refreshList()` reads the list of figures again each time the collapsed left menu is opened.
 - The URL hash is read only at startup; there is no `hashchange` listener.

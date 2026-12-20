@@ -91,6 +91,28 @@ Feature: Validation
         | tall | 900    |
         | low  | 320    |
 
+    Scenario: A long list of missing descriptions is counted, with the names below
+      Given the file "3-navigation.md" says
+        """
+        # First step {#a}
+        ## Leads to {#a-b target=b}
+        # Step B {#b}
+        ## Ends in {#b-c target=c}
+        # Step C {#c}
+        """
+      When I open the figure "3-navigation"
+      Then the only warning is
+        """
+        No description: narrative, 3 boxes, 2 relations
+
+        – First step
+        – Step B
+        – Step C
+
+        – Leads to
+        – Ends in
+        """
+
     Scenario: Many warnings do not hide the current figure in the list
       Given the window is 520 pixels high
       And I open the figure "2-validation"

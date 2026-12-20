@@ -350,6 +350,11 @@ Then('there is the warning {string}', async ({ page }, text) => {
   await expect(page.locator('#warnings li').getByText(text, { exact: true })).toBeVisible();
 });
 
+Then('the only warning is', async ({ page }, text) => {
+  await expect(page.locator('#warnings li')).toHaveCount(1);
+  expect((await page.locator('#warnings li').innerText()).trim()).toBe(text);
+});
+
 Then('there are {int} warnings', async ({ page }, count) => {
   await expect(page.locator('#warnings li')).toHaveCount(count);
 });
@@ -443,6 +448,17 @@ Then('the title is below the buttons at the top', async ({ page }) => {
     const button = await page.locator(id).boundingBox();
     expect(title.y).toBeGreaterThanOrEqual(button.y + button.height);
   }
+});
+
+Then('the text scrolls up and down only', async ({ page }) => {
+  await expect(page.locator('#desc')).toContainText('a_long_address');
+  const size = await page.locator('#desc').evaluate((e) => [e.scrollHeight > e.clientHeight, e.scrollWidth > e.clientWidth]);
+  expect(size).toEqual([true, false]);
+});
+
+Then('the text reaches the bottom of the window', async ({ page }) => {
+  const box = await page.locator('#desc').boundingBox();
+  expect(box.y + box.height).toBe(page.viewportSize().height);
 });
 
 Then('the text pane shows only the narrative', async ({ page }) => {

@@ -20,6 +20,14 @@ Example: <https://madsh.github.io/svg-browser/>
    Dansk beskrivelse.
    ```
 
+Texts without `lang=` are in English. If your main language is another one, say so at the top of the file. Then the figure opens in it, and English is marked with `lang=en`:
+
+   ```markdown
+   ---
+   lang: da
+   ---
+   ```
+
 Links and translations use an id made from the name: "Data provider" is `data-provider`, and the relation above is `data-provider--service-provider`.
 
 You can export again at any time. Moving things around is fine; after renaming a box, change its headings too. The viewer lists texts that no longer match.
