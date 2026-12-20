@@ -1,0 +1,13 @@
+{
+  "name": "svg-browser",
+  "private": true,
+  "license": "EUPL-1.2",
+  "description": "Development tooling only. The viewer itself is public/svg-browser.js and has no dependencies.",
+  "scripts": {
+    "test": "bddgen && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "playwright-bdd": "^10.0.0"
+  }
+}
