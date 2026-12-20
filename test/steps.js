@@ -549,9 +549,9 @@ Then('the current figure is visible in the list', async ({ page }) => {
 });
 
 const tabs = new WeakMap();
-When('I click on the warning {string}', async ({ page }, text) => {
+When('I click on {string} in the warning {string}', async ({ page }, name, text) => {
   const tab = page.waitForEvent('popup');
-  await page.locator('#warnings li').getByText(text, { exact: true }).click();
+  await page.locator('#warnings li').filter({ hasText: text }).getByRole('link', { name, exact: true }).click();
   tabs.set(page, await tab);
 });
 
@@ -560,6 +560,33 @@ Then('a new tab shows the file {string}', async ({ page }, file) => {
   await tab.waitForLoadState();
   const text = fs.readFileSync(path.join(__dirname, file), 'utf8').trim();
   expect((await tab.locator('body').innerText()).trim()).toBe(text);
+});
+
+// Scripts can't see what the browser highlights, only what the address asks for and the scrolling.
+Then('it is scrolled to {string} and highlights it', async ({ page }, text) => {
+  const tab = tabs.get(page);
+  expect(decodeURIComponent(new URL(tab.url()).hash)).toBe(`#:~:text=${text}`);
+  await expect.poll(() => tab.evaluate((wanted) => {
+    const node = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT).nextNode();
+    const range = document.createRange();
+    range.setStart(node, node.data.indexOf(wanted));
+    range.setEnd(node, node.data.indexOf(wanted) + wanted.length);
+    const { top, bottom } = range.getBoundingClientRect();
+    return top >= 0 && bottom <= innerHeight;
+  }, text)).toBe(true);
+});
+
+Then('it is not scrolled', async ({ page }) => {
+  expect(new URL(tabs.get(page).url()).hash).toBe('');
+  expect(await tabs.get(page).evaluate(() => scrollY)).toBe(0);
+});
+
+Then('the link was to {string} after {string} and before {string}', async ({ page }, text, before, after) => {
+  expect(decodeURIComponent(new URL(tabs.get(page).url()).hash)).toBe(`#:~:text=${before}-,${text},-${after}`);
+});
+
+Then('the links in the warnings are {string}', async ({ page }, names) => {
+  await expect(page.locator('#warnings a')).toHaveText(names.split(', '));
 });
 
 Then('the warning {string} is not a link', async ({ page }, text) => {

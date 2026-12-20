@@ -43,7 +43,7 @@ Save the `.md` file and click anywhere in the figure to see the change. To see c
 
 Texts can have **bold**, *italic*, `code`, links, and bulleted or numbered lists. Other markdown, such as tables, smaller headings (`###`) and lists in lists, is not supported. Any markdown editor will do, but its preview shows things like `{#data-provider}` as plain text.
 
-Mistakes in the markdown are listed at the bottom of the left menu. Click one to open the file in a new tab.
+Mistakes in the markdown are listed at the bottom of the left menu. Click a name in one to open the file in a new tab, with the place highlighted if your browser supports it.
 
 ## Citing sources
 
